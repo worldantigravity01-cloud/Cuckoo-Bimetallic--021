@@ -307,7 +307,7 @@
 
   // UI buttons (in 900x600 virtual coordinates)
   const BUTTONS = {
-    start: { x: 300, y: 392, w: 300, h: 60, label: 'OPEN THE CLOCK' },
+    start: { x: 320, y: 486, w: 260, h: 56, label: 'PLAY' },
     cold: { x: 616, y: 214, w: 78, h: 46, label: 'COLD' },
     neutral: { x: 702, y: 214, w: 78, h: 46, label: 'WARM' },
     hot: { x: 788, y: 214, w: 78, h: 46, label: 'HOT' },
@@ -1448,23 +1448,60 @@
 
   function drawTitleScreen() {
     drawAtticBackground();
-    drawGear(450, 265, 118, 18, animTime * 0.2, 'rgba(92, 62, 34, 0.45)', '#6e4921');
-    drawGear(450, 265, 76, 12, -animTime * 0.35, 'rgba(138, 92, 42, 0.5)', '#a67432');
+    drawGear(450, 265, 118, 18, animTime * 0.2, 'rgba(92, 62, 34, 0.35)', '#6e4921');
+    drawGear(450, 265, 76, 12, -animTime * 0.35, 'rgba(138, 92, 42, 0.4)', '#a67432');
 
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillStyle = '#e5b85c';
-    ctx.font = 'bold 52px Georgia, serif';
-    ctx.fillText('Cuckoo Bimetallic', VIRTUAL_W / 2, 200);
+    ctx.font = 'bold 48px Georgia, serif';
+    ctx.fillText('Cuckoo Bimetallic', VIRTUAL_W / 2, 108);
 
     ctx.fillStyle = '#c8aa7e';
-    ctx.font = 'italic 18px Georgia, serif';
-    ctx.fillText('A Carved Clockmaker Attic Puzzle  •  G0961', VIRTUAL_W / 2, 254);
+    ctx.font = 'italic 16px Georgia, serif';
+    ctx.fillText('A Carved Clockmaker Attic Puzzle  •  G0961', VIRTUAL_W / 2, 150);
 
+    // Controls card (left)
+    ctx.fillStyle = 'rgba(30, 20, 12, 0.88)';
+    ctx.strokeStyle = '#9c6e38';
+    ctx.lineWidth = 2.5;
+    roundRectPath(106, 198, 326, 246, 12);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.textAlign = 'left';
+    ctx.fillStyle = '#ffe07a';
+    ctx.font = 'bold 16px Georgia, serif';
+    ctx.fillText('CONTROLS', 132, 232);
     ctx.fillStyle = '#e8d8bc';
-    ctx.font = '16px Georgia, serif';
-    ctx.fillText('Bend brass-and-steel strips with heat and frost', VIRTUAL_W / 2, 314);
-    ctx.fillText('to route clockwork power and wake the cuckoo.', VIRTUAL_W / 2, 340);
+    ctx.font = '14px Georgia, serif';
+    ctx.fillText('• Click a strip or press 1–4 to select', 132, 268);
+    ctx.fillText('• Space / Enter rotates unlocked strips', 132, 298);
+    ctx.fillText('• Hold W / ↑ to heat selected strip', 132, 328);
+    ctx.fillText('• Hold S / ↓ to cool selected strip', 132, 358);
+    ctx.fillText('• Q / E switches attic Cold / Hot', 132, 388);
+    ctx.fillText('• R resets the current level', 132, 418);
+
+    // Rules card (right)
+    ctx.fillStyle = 'rgba(30, 20, 12, 0.88)';
+    ctx.strokeStyle = '#9c6e38';
+    ctx.lineWidth = 2.5;
+    roundRectPath(468, 198, 326, 246, 12);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = '#ffe07a';
+    ctx.font = 'bold 16px Georgia, serif';
+    ctx.fillText('RULES', 494, 232);
+    ctx.fillStyle = '#e8d8bc';
+    ctx.font = '14px Georgia, serif';
+    ctx.fillText('• Brass expands more than steel.', 494, 268);
+    ctx.fillText('• HOT bends away from the brass side.', 494, 298);
+    ctx.fillText('• COLD bends toward the brass side.', 494, 328);
+    ctx.fillText('• Hold within ±3°C for 1s to lock latch.', 494, 358);
+    ctx.fillText('• Route power to every BELL goal.', 494, 388);
+    ctx.fillStyle = '#ff9d7a';
+    ctx.fillText('• Keep steam pressure below 85!', 494, 418);
 
     drawButton(BUTTONS.start, 'start', hoverBtn === 'start', '#d9a441');
   }
