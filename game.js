@@ -355,6 +355,9 @@
         cell.bendVisual = 0;
         cell.localTemp = def.startTemp;
         cell.discreteTemp = def.startTemp;
+        cell.targetDeg = item.targetDeg !== undefined ? item.targetDeg : (item.side === 1 ? 82 : 18);
+        cell.holdTimer = 0;
+        cell.latched = false;
       }
       grid[item.r][item.c] = cell;
     });
@@ -523,17 +526,38 @@
     }
     if (mode === 'playing' && selectedCell) {
       const sel = grid[selectedCell.r] && grid[selectedCell.r][selectedCell.c];
-      if (sel && sel.type === 'strip') {
+      if (sel && sel.type === 'strip' && !sel.latched) {
         const heat = heldKeys.has('w') || heldKeys.has('ArrowUp');
         const cool = heldKeys.has('s') || heldKeys.has('ArrowDown');
         if (heat !== cool) {
           const dir = heat ? 1 : -1;
-          sel.localTemp = Math.max(-1, Math.min(1, (sel.localTemp || 0) + dir * dt * 1.8));
+          sel.localTemp = Math.max(-1, Math.min(1, (sel.localTemp || 0) + dir * dt * 1.2));
           const nextDiscrete = sel.localTemp >= 0.45 ? TEMP_HOT : sel.localTemp <= -0.45 ? TEMP_COLD : TEMP_NEUTRAL;
           if (nextDiscrete !== sel.discreteTemp) {
             sel.discreteTemp = nextDiscrete;
             sound.playTempSwitch(nextDiscrete);
             evaluatePower(false);
+          }
+        }
+      }
+    }
+
+    // Phase 9: Update hold timers for bimetallic strip latches (within 3°C for 1s)
+    if (mode === 'playing') {
+      for (let r = 0; r < ROWS; r++) {
+        for (let c = 0; c < COLS; c++) {
+          const cell = grid[r][c];
+          if (!cell || cell.type !== 'strip' || cell.latched) continue;
+          const curDeg = Math.round(((cell.localTemp !== undefined ? cell.localTemp : temp) + 1) * 50);
+          if (Math.abs(curDeg - cell.targetDeg) <= 3) {
+            cell.holdTimer = Math.min(1, cell.holdTimer + dt);
+            if (cell.holdTimer >= 1) {
+              cell.latched = true;
+              sound.playPowerChime();
+              spawnSparks(GRID_X + (c + 0.5) * CELL, GRID_Y + (r + 0.5) * CELL, '#6ef299', 16);
+            }
+          } else {
+            cell.holdTimer = Math.max(0, cell.holdTimer - dt * 0.6);
           }
         }
       }
@@ -576,17 +600,38 @@
 
     if (mode === 'playing' && selectedCell) {
       const sel = grid[selectedCell.r] && grid[selectedCell.r][selectedCell.c];
-      if (sel && sel.type === 'strip') {
+      if (sel && sel.type === 'strip' && !sel.latched) {
         const heat = heldKeys.has('w') || heldKeys.has('ArrowUp');
         const cool = heldKeys.has('s') || heldKeys.has('ArrowDown');
         if (heat !== cool) {
           const dir = heat ? 1 : -1;
-          sel.localTemp = Math.max(-1, Math.min(1, (sel.localTemp || 0) + dir * dt * 1.8));
+          sel.localTemp = Math.max(-1, Math.min(1, (sel.localTemp || 0) + dir * dt * 1.2));
           const nextDiscrete = sel.localTemp >= 0.45 ? TEMP_HOT : sel.localTemp <= -0.45 ? TEMP_COLD : TEMP_NEUTRAL;
           if (nextDiscrete !== sel.discreteTemp) {
             sel.discreteTemp = nextDiscrete;
             sound.playTempSwitch(nextDiscrete);
             evaluatePower(false);
+          }
+        }
+      }
+    }
+
+    // Phase 9: Update hold timers for bimetallic strip latches (within 3°C for 1s)
+    if (mode === 'playing') {
+      for (let r = 0; r < ROWS; r++) {
+        for (let c = 0; c < COLS; c++) {
+          const cell = grid[r][c];
+          if (!cell || cell.type !== 'strip' || cell.latched) continue;
+          const curDeg = Math.round(((cell.localTemp !== undefined ? cell.localTemp : temp) + 1) * 50);
+          if (Math.abs(curDeg - cell.targetDeg) <= 3) {
+            cell.holdTimer = Math.min(1, cell.holdTimer + dt);
+            if (cell.holdTimer >= 1) {
+              cell.latched = true;
+              sound.playPowerChime();
+              spawnSparks(GRID_X + (c + 0.5) * CELL, GRID_Y + (r + 0.5) * CELL, '#6ef299', 16);
+            }
+          } else {
+            cell.holdTimer = Math.max(0, cell.holdTimer - dt * 0.6);
           }
         }
       }
@@ -1120,6 +1165,36 @@
     }
 
     ctx.restore();
+
+    // Phase 9: Temperature readout, target °C, and latch hold progress ring
+    const curDeg = Math.round(((cell.localTemp !== undefined ? cell.localTemp : temp) + 1) * 50);
+    if (cell.holdTimer > 0 && !cell.latched) {
+      ctx.save();
+      ctx.strokeStyle = '#6ef299';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(cx, cy, 17, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * cell.holdTimer);
+      ctx.stroke();
+      ctx.restore();
+    }
+    if (cell.latched) {
+      ctx.save();
+      ctx.strokeStyle = '#6ef299';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(cx, cy, 17, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    ctx.save();
+    ctx.font = 'bold 10px Georgia, serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    const labelY = cy + CELL * 0.42;
+    ctx.fillStyle = cell.latched ? '#6ef299' : (Math.abs(curDeg - cell.targetDeg) <= 3 ? '#ffe07a' : '#e0cba4');
+    ctx.fillText(cell.latched ? `LOCK ${cell.targetDeg}°` : `${curDeg}° / ${cell.targetDeg}°`, cx, labelY);
+    ctx.restore();
   }
 
   function drawGridCells() {
@@ -1417,17 +1492,38 @@
 
     if (mode === 'playing' && selectedCell) {
       const sel = grid[selectedCell.r] && grid[selectedCell.r][selectedCell.c];
-      if (sel && sel.type === 'strip') {
+      if (sel && sel.type === 'strip' && !sel.latched) {
         const heat = heldKeys.has('w') || heldKeys.has('ArrowUp');
         const cool = heldKeys.has('s') || heldKeys.has('ArrowDown');
         if (heat !== cool) {
           const dir = heat ? 1 : -1;
-          sel.localTemp = Math.max(-1, Math.min(1, (sel.localTemp || 0) + dir * dt * 1.8));
+          sel.localTemp = Math.max(-1, Math.min(1, (sel.localTemp || 0) + dir * dt * 1.2));
           const nextDiscrete = sel.localTemp >= 0.45 ? TEMP_HOT : sel.localTemp <= -0.45 ? TEMP_COLD : TEMP_NEUTRAL;
           if (nextDiscrete !== sel.discreteTemp) {
             sel.discreteTemp = nextDiscrete;
             sound.playTempSwitch(nextDiscrete);
             evaluatePower(false);
+          }
+        }
+      }
+    }
+
+    // Phase 9: Update hold timers for bimetallic strip latches (within 3°C for 1s)
+    if (mode === 'playing') {
+      for (let r = 0; r < ROWS; r++) {
+        for (let c = 0; c < COLS; c++) {
+          const cell = grid[r][c];
+          if (!cell || cell.type !== 'strip' || cell.latched) continue;
+          const curDeg = Math.round(((cell.localTemp !== undefined ? cell.localTemp : temp) + 1) * 50);
+          if (Math.abs(curDeg - cell.targetDeg) <= 3) {
+            cell.holdTimer = Math.min(1, cell.holdTimer + dt);
+            if (cell.holdTimer >= 1) {
+              cell.latched = true;
+              sound.playPowerChime();
+              spawnSparks(GRID_X + (c + 0.5) * CELL, GRID_Y + (r + 0.5) * CELL, '#6ef299', 16);
+            }
+          } else {
+            cell.holdTimer = Math.max(0, cell.holdTimer - dt * 0.6);
           }
         }
       }
