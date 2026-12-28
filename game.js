@@ -276,6 +276,17 @@
   let lastPoweredGoals = 0;
   let hoverCell = null;
   let hoverBtn = null;
+  let selectedCell = null; // { c, r } for Phase 6 node selection
+
+  function getStripNodes() {
+    const nodes = [];
+    for (let r = 0; r < ROWS; r++) {
+      for (let c = 0; c < COLS; c++) {
+        if (grid[r][c] && grid[r][c].type === 'strip') nodes.push(grid[r][c]);
+      }
+    }
+    return nodes;
+  }
 
   // Ambient dust motes in the attic light beams
   const dustMotes = Array.from({ length: 44 }, () => ({
@@ -351,6 +362,7 @@
     winTimer = 0;
     cuckooOut = 0;
     lastPoweredGoals = 0;
+    selectedCell = null;
     mode = 'playing';
     evaluatePower(true);
   }
@@ -564,12 +576,14 @@
       const r = Math.floor((p.y - GRID_Y) / CELL);
       const cell = grid[r][c];
       if (cell && cell.type === 'strip' && !cell.locked) {
+        selectedCell = { c, r };
         cell.dir = (cell.dir + 1) % 4;
         moves++;
         sound.playTick(660);
         spawnSparks(GRID_X + (c + 0.5) * CELL, GRID_Y + (r + 0.5) * CELL, '#d6a452', 7);
         evaluatePower(false);
       } else if (cell && cell.type === 'strip' && cell.locked) {
+        selectedCell = { c, r };
         sound.playTick(240);
       }
     }
@@ -590,9 +604,29 @@
       return;
     }
     if (mode !== 'playing') return;
-    if (e.key === '1' || e.key === 'q' || e.key === 'Q') setTemp(TEMP_COLD);
-    if (e.key === '2' || e.key === 'w' || e.key === 'W') setTemp(TEMP_NEUTRAL);
-    if (e.key === '3' || e.key === 'e' || e.key === 'E') setTemp(TEMP_HOT);
+    if (e.key >= '1' && e.key <= '4') {
+      const nodes = getStripNodes();
+      const idx = parseInt(e.key, 10) - 1;
+      if (nodes[idx]) {
+        selectedCell = { c: nodes[idx].c, r: nodes[idx].r };
+        sound.playTick(nodes[idx].locked ? 300 : 720);
+      }
+      return;
+    }
+    if ((e.key === ' ' || e.key === 'Enter') && selectedCell) {
+      const cell = grid[selectedCell.r][selectedCell.c];
+      if (cell && cell.type === 'strip' && !cell.locked) {
+        cell.dir = (cell.dir + 1) % 4;
+        moves++;
+        sound.playTick(660);
+        spawnSparks(GRID_X + (cell.c + 0.5) * CELL, GRID_Y + (cell.r + 0.5) * CELL, '#d6a452', 7);
+        evaluatePower(false);
+      }
+      return;
+    }
+    if (e.key === 'q' || e.key === 'Q') setTemp(TEMP_COLD);
+    if (e.key === 'w' || e.key === 'W') setTemp(TEMP_NEUTRAL);
+    if (e.key === 'e' || e.key === 'E') setTemp(TEMP_HOT);
     if (e.key === 'r' || e.key === 'R') loadLevel(levelIndex);
   });
 
@@ -944,6 +978,18 @@
       ctx.stroke();
     }
 
+    // Pulsing selection ring when node is selected (click or keys 1-4)
+    if (selectedCell && selectedCell.c === cell.c && selectedCell.r === cell.r) {
+      const pulse = 0.72 + 0.28 * Math.sin(animTime * 6);
+      ctx.strokeStyle = `rgba(255, 232, 130, ${pulse.toFixed(3)})`;
+      ctx.lineWidth = 3;
+      ctx.setLineDash([6, 4]);
+      ctx.beginPath();
+      ctx.arc(0, 0, CELL * 0.46, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+    }
+
     // Power glow along the curved strip
     if (cell.powered) {
       ctx.strokeStyle = 'rgba(255, 212, 92, 0.48)';
@@ -1187,7 +1233,7 @@
     ctx.fillStyle = '#d6c3a5';
     ctx.fillText('• Click wingnut strips to rotate.', px + 24, ly + 94);
     ctx.fillStyle = '#a89276';
-    ctx.fillText('Keys: 1=Cold 2=Warm 3=Hot R=Reset', px + 24, ly + 114);
+    ctx.fillText('1-4=Select Space=Rot Q/W/E=Temp', px + 24, ly + 114);
 
     // Control buttons
     drawButton(BUTTONS.reset, 'reset');
