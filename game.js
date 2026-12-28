@@ -315,6 +315,7 @@
     prevLvl: { x: 616, y: 474, w: 120, h: 42, label: '< PREV' },
     nextLvl: { x: 746, y: 474, w: 120, h: 42, label: 'NEXT >' },
     winNext: { x: 308, y: 356, w: 284, h: 52, label: 'NEXT TIMEPIECE' },
+    retryLost: { x: 308, y: 356, w: 284, h: 52, label: 'TRY AGAIN' },
     replayAll: { x: 308, y: 372, w: 284, h: 52, label: 'PLAY AGAIN' }
   };
 
@@ -575,10 +576,20 @@
       } else {
         pressure = Math.max(0, pressure - dt * 10);
       }
+      // Phase 11: Lose level if pressure hits redline at 85
+      if (pressure >= 85) {
+        mode = 'lost';
+        sound.playTick(160);
+        spawnSparks(GRID_X + GRID_W / 2, 148, '#ff6b4a', 26);
+      }
     }
 
     if (mode === 'won') {
       if (hitBtn(p, BUTTONS.winNext)) hoverBtn = 'winNext';
+      return;
+    }
+    if (mode === 'lost') {
+      if (hitBtn(p, BUTTONS.retryLost)) hoverBtn = 'retryLost';
       return;
     }
     if (mode === 'complete') {
@@ -661,6 +672,12 @@
       } else {
         pressure = Math.max(0, pressure - dt * 10);
       }
+      // Phase 11: Lose level if pressure hits redline at 85
+      if (pressure >= 85) {
+        mode = 'lost';
+        sound.playTick(160);
+        spawnSparks(GRID_X + GRID_W / 2, 148, '#ff6b4a', 26);
+      }
     }
 
     if (mode === 'won') {
@@ -672,6 +689,14 @@
           mode = 'complete';
           sound.playCuckoo();
         }
+      }
+      return;
+    }
+
+    if (mode === 'lost') {
+      if (hitBtn(p, BUTTONS.retryLost)) {
+        sound.playTick(540);
+        loadLevel(levelIndex);
       }
       return;
     }
@@ -729,6 +754,10 @@
     if (mode === 'won' && (e.key === 'Enter' || e.key === ' ')) {
       if (levelIndex + 1 < LEVELS.length) loadLevel(levelIndex + 1);
       else mode = 'complete';
+      return;
+    }
+    if (mode === 'lost' && (e.key === 'Enter' || e.key === ' ' || e.key === 'r' || e.key === 'R')) {
+      loadLevel(levelIndex);
       return;
     }
     if (mode !== 'playing') return;
@@ -1565,6 +1594,12 @@
       } else {
         pressure = Math.max(0, pressure - dt * 10);
       }
+      // Phase 11: Lose level if pressure hits redline at 85
+      if (pressure >= 85) {
+        mode = 'lost';
+        sound.playTick(160);
+        spawnSparks(GRID_X + GRID_W / 2, 148, '#ff6b4a', 26);
+      }
     }
 
     if (mode === 'won') {
@@ -1589,10 +1624,10 @@
     ctx.fill();
     ctx.stroke();
 
-    // Red danger arc (75..100)
+    // Red danger arc (85..100)
     const startA = Math.PI * 0.75;
     const endA = Math.PI * 2.25;
-    const redStart = startA + (endA - startA) * 0.75;
+    const redStart = startA + (endA - startA) * 0.85;
     ctx.strokeStyle = '#e05a3a';
     ctx.lineWidth = 4;
     ctx.beginPath();
@@ -1661,6 +1696,28 @@
 
     if (mode === 'won' && winTimer > 0.75) {
       drawWinOverlay();
+    }
+    if (mode === 'lost') {
+      ctx.fillStyle = 'rgba(28, 10, 8, 0.74)';
+      ctx.fillRect(0, 0, VIRTUAL_W, VIRTUAL_H);
+      roundRectPath(240, 165, 420, 270, 18);
+      ctx.fillStyle = '#2b1612';
+      ctx.fill();
+      ctx.strokeStyle = '#e05a3a';
+      ctx.lineWidth = 4;
+      ctx.stroke();
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillStyle = '#ff7b54';
+      ctx.font = 'bold 32px Georgia, serif';
+      ctx.fillText('Overpressure!', VIRTUAL_W / 2, 224);
+      ctx.fillStyle = '#f2d9c9';
+      ctx.font = '18px Georgia, serif';
+      ctx.fillText('Steam reached the redline (85).', VIRTUAL_W / 2, 274);
+      ctx.fillStyle = '#d4b49c';
+      ctx.font = '15px Georgia, serif';
+      ctx.fillText('Release heat sooner to keep the clock safe.', VIRTUAL_W / 2, 310);
+      drawButton(BUTTONS.retryLost, 'retryLost', hoverBtn === 'retryLost', '#e05a3a');
     }
   }
 
