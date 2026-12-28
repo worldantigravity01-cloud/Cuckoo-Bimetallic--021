@@ -283,6 +283,7 @@
   let selectedCell = null; // { c, r } for Phase 6 node selection
   let pressure = 0; // Phase 10: central pressure gauge (0..100)
   let levelTime = 0; // Phase 12: elapsed level time in seconds
+  let loseReason = ''; // Phase 18: explains why the level was lost
   const heldKeys = new Set();
 
   function getStripNodes() {
@@ -578,6 +579,7 @@
       const lvl = LEVELS[levelIndex];
       if (lvl.timeLimit && levelTime >= lvl.timeLimit) {
         mode = 'lost';
+        loseReason = 'time';
         sound.playTick(160);
       }
       const sel = selectedCell && grid[selectedCell.r] && grid[selectedCell.r][selectedCell.c];
@@ -591,6 +593,7 @@
       // Phase 11: Lose level if pressure hits redline at 85
       if (pressure >= 85) {
         mode = 'lost';
+        loseReason = 'pressure';
         sound.playTick(160);
         spawnSparks(GRID_X + GRID_W / 2, 148, '#ff6b4a', 26);
       }
@@ -680,6 +683,7 @@
       const lvl = LEVELS[levelIndex];
       if (lvl.timeLimit && levelTime >= lvl.timeLimit) {
         mode = 'lost';
+        loseReason = 'time';
         sound.playTick(160);
       }
       const sel = selectedCell && grid[selectedCell.r] && grid[selectedCell.r][selectedCell.c];
@@ -693,6 +697,7 @@
       // Phase 11: Lose level if pressure hits redline at 85
       if (pressure >= 85) {
         mode = 'lost';
+        loseReason = 'pressure';
         sound.playTick(160);
         spawnSparks(GRID_X + GRID_W / 2, 148, '#ff6b4a', 26);
       }
@@ -1645,6 +1650,7 @@
       const lvl = LEVELS[levelIndex];
       if (lvl.timeLimit && levelTime >= lvl.timeLimit) {
         mode = 'lost';
+        loseReason = 'time';
         sound.playTick(160);
       }
       const sel = selectedCell && grid[selectedCell.r] && grid[selectedCell.r][selectedCell.c];
@@ -1658,6 +1664,7 @@
       // Phase 11: Lose level if pressure hits redline at 85
       if (pressure >= 85) {
         mode = 'lost';
+        loseReason = 'pressure';
         sound.playTick(160);
         spawnSparks(GRID_X + GRID_W / 2, 148, '#ff6b4a', 26);
       }
@@ -1888,13 +1895,19 @@
       ctx.textBaseline = 'middle';
       ctx.fillStyle = '#ff7b54';
       ctx.font = 'bold 32px Georgia, serif';
-      ctx.fillText('Overpressure!', VIRTUAL_W / 2, 224);
+      ctx.fillText(loseReason === 'time' ? "Time's Up!" : 'Overpressure!', VIRTUAL_W / 2, 224);
       ctx.fillStyle = '#f2d9c9';
       ctx.font = '18px Georgia, serif';
-      ctx.fillText('Steam reached the redline (85).', VIRTUAL_W / 2, 274);
+      ctx.fillText(
+        loseReason === 'time' ? 'The 90-second timer ran out.' : 'Steam reached the redline (85).',
+        VIRTUAL_W / 2, 274
+      );
       ctx.fillStyle = '#d4b49c';
       ctx.font = '15px Georgia, serif';
-      ctx.fillText('Release heat sooner to keep the clock safe.', VIRTUAL_W / 2, 310);
+      ctx.fillText(
+        loseReason === 'time' ? 'Lock every latch before the clock runs down.' : 'Release heat sooner to keep the clock safe.',
+        VIRTUAL_W / 2, 310
+      );
       drawButton(BUTTONS.retryLost, 'retryLost', hoverBtn === 'retryLost', '#e05a3a');
     }
   }
