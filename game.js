@@ -54,20 +54,20 @@
     },
     {
       name: 'II. Brass & Frost',
-      hint: 'Click a strip with a brass wingnut to rotate it. Try COLD to bend toward the brass side.',
-      par: 2,
+      hint: '4 nodes, 4 targets, 90s timer! Select 1–4, hold W/↑ to heat or S/↓ to cool.',
+      par: 4,
+      timeLimit: 90,
       startTemp: TEMP_NEUTRAL,
       cells: [
         { c: 0, r: 2, type: 'source' },
-        { c: 1, r: 2, type: 'strip', dir: 0, side: -1, locked: false }, // Rotate to dir 1 (Right), COLD -> dir 0 (Up) -> (1,1)
+        { c: 1, r: 2, type: 'strip', dir: 1, side: -1, locked: false, targetDeg: 20 },
         { c: 1, r: 1, type: 'peg' },
-        { c: 2, r: 1, type: 'peg' },
+        { c: 2, r: 1, type: 'strip', dir: 0, side: 1, locked: false, targetDeg: 80 },
         { c: 3, r: 1, type: 'peg' },
-        { c: 4, r: 1, type: 'peg' },
-        { c: 5, r: 1, type: 'goal' },
-        { c: 2, r: 2, type: 'wood' },
-        { c: 3, r: 3, type: 'wood' },
-        { c: 4, r: 2, type: 'wood' }
+        { c: 3, r: 2, type: 'strip', dir: 2, side: -1, locked: false, targetDeg: 32 },
+        { c: 4, r: 2, type: 'peg' },
+        { c: 4, r: 1, type: 'strip', dir: 0, side: -1, locked: false, targetDeg: 76 },
+        { c: 5, r: 1, type: 'goal' }
       ]
     },
     {
@@ -570,6 +570,11 @@
     // Phase 10: Central pressure gauge rises while heating and slowly falls otherwise
     if (mode === 'playing') {
       levelTime += dt;
+      const lvl = LEVELS[levelIndex];
+      if (lvl.timeLimit && levelTime >= lvl.timeLimit) {
+        mode = 'lost';
+        sound.playTick(160);
+      }
       const sel = selectedCell && grid[selectedCell.r] && grid[selectedCell.r][selectedCell.c];
       const heatingStrip = sel && sel.type === 'strip' && !sel.latched && (heldKeys.has('w') || heldKeys.has('ArrowUp')) && !(heldKeys.has('s') || heldKeys.has('ArrowDown'));
       const heating = heatingStrip || temp === TEMP_HOT;
@@ -667,6 +672,11 @@
     // Phase 10: Central pressure gauge rises while heating and slowly falls otherwise
     if (mode === 'playing') {
       levelTime += dt;
+      const lvl = LEVELS[levelIndex];
+      if (lvl.timeLimit && levelTime >= lvl.timeLimit) {
+        mode = 'lost';
+        sound.playTick(160);
+      }
       const sel = selectedCell && grid[selectedCell.r] && grid[selectedCell.r][selectedCell.c];
       const heatingStrip = sel && sel.type === 'strip' && !sel.latched && (heldKeys.has('w') || heldKeys.has('ArrowUp')) && !(heldKeys.has('s') || heldKeys.has('ArrowDown'));
       const heating = heatingStrip || temp === TEMP_HOT;
@@ -1627,6 +1637,11 @@
     // Phase 10: Central pressure gauge rises while heating and slowly falls otherwise
     if (mode === 'playing') {
       levelTime += dt;
+      const lvl = LEVELS[levelIndex];
+      if (lvl.timeLimit && levelTime >= lvl.timeLimit) {
+        mode = 'lost';
+        sound.playTick(160);
+      }
       const sel = selectedCell && grid[selectedCell.r] && grid[selectedCell.r][selectedCell.c];
       const heatingStrip = sel && sel.type === 'strip' && !sel.latched && (heldKeys.has('w') || heldKeys.has('ArrowUp')) && !(heldKeys.has('s') || heldKeys.has('ArrowDown'));
       const heating = heatingStrip || temp === TEMP_HOT;
@@ -1719,8 +1734,10 @@
       ? `${Math.round(((sel.localTemp !== undefined ? sel.localTemp : temp) + 1) * 50)}°C`
       : `${Math.round((temp + 1) * 50)}°C`;
 
-    const mins = Math.floor(levelTime / 60);
-    const secs = Math.floor(levelTime % 60);
+    const lvlLimit = LEVELS[levelIndex].timeLimit;
+    const displaySecs = lvlLimit ? Math.max(0, lvlLimit - levelTime) : levelTime;
+    const mins = Math.floor(displaySecs / 60);
+    const secs = Math.floor(displaySecs % 60);
     const timeStr = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
 
     const items = [
@@ -1728,7 +1745,7 @@
       { label: 'LATCHES', val: `${tripped}/${nodes.length}`, color: tripped === nodes.length && nodes.length > 0 ? '#6ef299' : '#f5e2ba' },
       { label: 'TEMP', val: selTemp, color: '#9cd0ff' },
       { label: 'PRESSURE', val: `${Math.round(pressure)}/85`, color: pressure >= 70 ? '#ff7b54' : '#f5e2ba' },
-      { label: 'TIME', val: timeStr, color: '#e6c07b' }
+      { label: lvlLimit ? 'TIMER' : 'TIME', val: timeStr, color: lvlLimit && displaySecs <= 15 ? '#ff7b54' : '#e6c07b' }
     ];
 
     const segW = bw / items.length;
