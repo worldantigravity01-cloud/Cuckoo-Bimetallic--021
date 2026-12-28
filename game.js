@@ -314,7 +314,7 @@
     mute: { x: 746, y: 422, w: 120, h: 42, label: 'SOUND' },
     prevLvl: { x: 616, y: 474, w: 120, h: 42, label: '< PREV' },
     nextLvl: { x: 746, y: 474, w: 120, h: 42, label: 'NEXT >' },
-    winNext: { x: 308, y: 356, w: 284, h: 52, label: 'NEXT TIMEPIECE' },
+    winNext: { x: 308, y: 356, w: 284, h: 52, label: 'NEXT LEVEL' },
     retryLost: { x: 308, y: 356, w: 284, h: 52, label: 'TRY AGAIN' },
     replayAll: { x: 308, y: 372, w: 284, h: 52, label: 'PLAY AGAIN' }
   };
@@ -1520,7 +1520,7 @@
     ctx.textBaseline = 'middle';
     ctx.fillStyle = '#ffe07a';
     ctx.font = 'bold 32px Georgia, serif';
-    ctx.fillText('Cuckoo!', VIRTUAL_W / 2, 218);
+    ctx.fillText('Level Complete!', VIRTUAL_W / 2, 218);
 
     ctx.fillStyle = '#e8d8bc';
     ctx.font = '18px Georgia, serif';
