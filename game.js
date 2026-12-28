@@ -6,17 +6,17 @@
   // Pure HTML5 Canvas & Vanilla JavaScript — No external assets or libraries.
   // =========================================================================
 
-  const VIRTUAL_W = 1120;
-  const VIRTUAL_H = 700;
+  const VIRTUAL_W = 900;
+  const VIRTUAL_H = 600;
 
   // Grid geometry inside the carved clock cabinet
   const COLS = 7;
   const ROWS = 5;
-  const CELL = 88;
-  const GRID_W = COLS * CELL; // 616
-  const GRID_H = ROWS * CELL; // 440
-  const GRID_X = 96;
-  const GRID_Y = 178;
+  const CELL = 70;
+  const GRID_W = COLS * CELL; // 490
+  const GRID_H = ROWS * CELL; // 350
+  const GRID_X = 64;
+  const GRID_Y = 160;
 
   // Directions: 0=Up, 1=Right, 2=Down, 3=Left
   const DX = [0, 1, 0, -1];
@@ -291,18 +291,18 @@
   // Spark particles when latches energize or strips rotate
   const sparks = [];
 
-  // UI buttons (in virtual coordinates)
+  // UI buttons (in 900x600 virtual coordinates)
   const BUTTONS = {
-    start: { x: 410, y: 450, w: 300, h: 66, label: 'OPEN THE CLOCK' },
-    cold: { x: 774, y: 248, w: 92, h: 52, label: 'COLD' },
-    neutral: { x: 878, y: 248, w: 92, h: 52, label: 'WARM' },
-    hot: { x: 982, y: 248, w: 92, h: 52, label: 'HOT' },
-    reset: { x: 774, y: 492, w: 142, h: 46, label: 'RESET' },
-    mute: { x: 932, y: 492, w: 142, h: 46, label: 'SOUND' },
-    prevLvl: { x: 774, y: 552, w: 142, h: 46, label: '< PREV' },
-    nextLvl: { x: 932, y: 552, w: 142, h: 46, label: 'NEXT >' },
-    winNext: { x: 418, y: 405, w: 284, h: 58, label: 'NEXT TIMEPIECE' },
-    replayAll: { x: 418, y: 420, w: 284, h: 58, label: 'PLAY AGAIN' }
+    start: { x: 300, y: 392, w: 300, h: 60, label: 'OPEN THE CLOCK' },
+    cold: { x: 616, y: 214, w: 78, h: 46, label: 'COLD' },
+    neutral: { x: 702, y: 214, w: 78, h: 46, label: 'WARM' },
+    hot: { x: 788, y: 214, w: 78, h: 46, label: 'HOT' },
+    reset: { x: 616, y: 422, w: 120, h: 42, label: 'RESET' },
+    mute: { x: 746, y: 422, w: 120, h: 42, label: 'SOUND' },
+    prevLvl: { x: 616, y: 474, w: 120, h: 42, label: '< PREV' },
+    nextLvl: { x: 746, y: 474, w: 120, h: 42, label: 'NEXT >' },
+    winNext: { x: 308, y: 356, w: 284, h: 52, label: 'NEXT TIMEPIECE' },
+    replayAll: { x: 308, y: 372, w: 284, h: 52, label: 'PLAY AGAIN' }
   };
 
   function resize() {
@@ -665,8 +665,8 @@
     }
 
     // Arched leaded-glass attic window (far right background)
-    const wx = 920;
-    const wy = 98;
+    const wx = 752;
+    const wy = 88;
     ctx.save();
     ctx.beginPath();
     ctx.arc(wx, wy, 72, Math.PI, 0);
@@ -1126,10 +1126,10 @@
   }
 
   function drawSidePanel() {
-    const px = 754;
-    const py = 128;
-    const pw = 340;
-    const ph = 492;
+    const px = 600;
+    const py = 108;
+    const pw = 282;
+    const ph = 442;
 
     // Carved side plaque
     ctx.fillStyle = 'rgba(34, 22, 14, 0.92)';
@@ -1143,51 +1143,51 @@
     ctx.textAlign = 'left';
     ctx.textBaseline = 'top';
     ctx.fillStyle = '#d9a441';
-    ctx.font = 'bold 13px Georgia, serif';
-    ctx.fillText(`TIMEPIECE ${levelIndex + 1} / ${LEVELS.length}`, px + 22, py + 20);
+    ctx.font = 'bold 12px Georgia, serif';
+    ctx.fillText(`TIMEPIECE ${levelIndex + 1} / ${LEVELS.length}`, px + 18, py + 16);
 
     ctx.fillStyle = '#f8e9c8';
-    ctx.font = 'bold 21px Georgia, serif';
-    ctx.fillText(lvl.name, px + 22, py + 40);
+    ctx.font = 'bold 18px Georgia, serif';
+    ctx.fillText(lvl.name, px + 18, py + 34);
 
     // Moves & Par
     ctx.fillStyle = '#c8aa7e';
-    ctx.font = '15px Georgia, serif';
-    ctx.fillText(`Moves: ${moves}   (Par: ${lvl.par})`, px + 22, py + 76);
+    ctx.font = '13px Georgia, serif';
+    ctx.fillText(`Moves: ${moves}   (Par: ${lvl.par})`, px + 18, py + 62);
 
     // Thermostat section
     ctx.fillStyle = '#e6c07b';
-    ctx.font = 'bold 13px Georgia, serif';
-    ctx.fillText('ATTIC THERMOSTAT', px + 22, py + 104);
+    ctx.font = 'bold 12px Georgia, serif';
+    ctx.fillText('ATTIC THERMOSTAT', px + 18, py + 86);
 
     drawButton(BUTTONS.cold, 'cold', temp === TEMP_COLD, '#73b9ff');
     drawButton(BUTTONS.neutral, 'neutral', temp === TEMP_NEUTRAL, '#e6b85c');
     drawButton(BUTTONS.hot, 'hot', temp === TEMP_HOT, '#ff8547');
 
     // Strip bending legend
-    const ly = py + 190;
+    const ly = py + 166;
     ctx.fillStyle = '#24170e';
-    roundRectPath(px + 18, ly, pw - 36, 152, 8);
+    roundRectPath(px + 14, ly, pw - 28, 134, 8);
     ctx.fill();
     ctx.strokeStyle = 'rgba(204, 158, 84, 0.35)';
     ctx.lineWidth = 1.5;
     ctx.stroke();
 
     ctx.fillStyle = '#f0d5a0';
-    ctx.font = 'bold 13px Georgia, serif';
-    ctx.fillText('HOW IT WORKS', px + 32, ly + 16);
+    ctx.font = 'bold 12px Georgia, serif';
+    ctx.fillText('HOW IT WORKS', px + 24, ly + 12);
 
-    ctx.font = '13px Georgia, serif';
+    ctx.font = '12px Georgia, serif';
     ctx.fillStyle = '#e8c166';
-    ctx.fillText('• Brass (gold) expands more than steel.', px + 32, ly + 40);
+    ctx.fillText('• Brass expands more than steel.', px + 24, ly + 34);
     ctx.fillStyle = '#ff9d66';
-    ctx.fillText('• HOT: bends AWAY from brass.', px + 32, ly + 62);
+    ctx.fillText('• HOT: bends AWAY from brass.', px + 24, ly + 54);
     ctx.fillStyle = '#8cc7ff';
-    ctx.fillText('• COLD: bends TOWARD brass.', px + 32, ly + 84);
+    ctx.fillText('• COLD: bends TOWARD brass.', px + 24, ly + 74);
     ctx.fillStyle = '#d6c3a5';
-    ctx.fillText('• Click strips with brass wingnuts to rotate.', px + 32, ly + 106);
+    ctx.fillText('• Click wingnut strips to rotate.', px + 24, ly + 94);
     ctx.fillStyle = '#a89276';
-    ctx.fillText('Keys: 1=Cold, 2=Warm, 3=Hot, R=Reset', px + 32, ly + 128);
+    ctx.fillText('Keys: 1=Cold 2=Warm 3=Hot R=Reset', px + 24, ly + 114);
 
     // Control buttons
     drawButton(BUTTONS.reset, 'reset');
@@ -1196,11 +1196,11 @@
     drawButton(BUTTONS.nextLvl, 'nextLvl');
 
     // Progress dots
-    const dotY = py + ph - 18;
+    const dotY = py + ph - 16;
     for (let i = 0; i < LEVELS.length; i++) {
-      const dx = px + pw / 2 + (i - (LEVELS.length - 1) / 2) * 24;
+      const dx = px + pw / 2 + (i - (LEVELS.length - 1) / 2) * 22;
       ctx.beginPath();
-      ctx.arc(dx, dotY, i === levelIndex ? 7 : 5, 0, Math.PI * 2);
+      ctx.arc(dx, dotY, i === levelIndex ? 6.5 : 4.5, 0, Math.PI * 2);
       ctx.fillStyle = starsEarned[i] > 0 ? '#ffd45c' : i === levelIndex ? '#d99b3d' : '#4a3525';
       ctx.fill();
       ctx.strokeStyle = '#9c6e38';
@@ -1211,23 +1211,23 @@
 
   function drawTitleScreen() {
     drawAtticBackground();
-    drawGear(560, 290, 128, 18, animTime * 0.2, 'rgba(92, 62, 34, 0.45)', '#6e4921');
-    drawGear(560, 290, 82, 12, -animTime * 0.35, 'rgba(138, 92, 42, 0.5)', '#a67432');
+    drawGear(450, 265, 118, 18, animTime * 0.2, 'rgba(92, 62, 34, 0.45)', '#6e4921');
+    drawGear(450, 265, 76, 12, -animTime * 0.35, 'rgba(138, 92, 42, 0.5)', '#a67432');
 
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillStyle = '#e5b85c';
-    ctx.font = 'bold 58px Georgia, serif';
-    ctx.fillText('Cuckoo Bimetallic', VIRTUAL_W / 2, 236);
+    ctx.font = 'bold 52px Georgia, serif';
+    ctx.fillText('Cuckoo Bimetallic', VIRTUAL_W / 2, 200);
 
     ctx.fillStyle = '#c8aa7e';
-    ctx.font = 'italic 20px Georgia, serif';
-    ctx.fillText('A Carved Clockmaker Attic Puzzle  •  G0961', VIRTUAL_W / 2, 294);
+    ctx.font = 'italic 18px Georgia, serif';
+    ctx.fillText('A Carved Clockmaker Attic Puzzle  •  G0961', VIRTUAL_W / 2, 254);
 
     ctx.fillStyle = '#e8d8bc';
-    ctx.font = '17px Georgia, serif';
-    ctx.fillText('Bend brass-and-steel strips with heat and frost', VIRTUAL_W / 2, 360);
-    ctx.fillText('to route clockwork power and wake the cuckoo.', VIRTUAL_W / 2, 388);
+    ctx.font = '16px Georgia, serif';
+    ctx.fillText('Bend brass-and-steel strips with heat and frost', VIRTUAL_W / 2, 314);
+    ctx.fillText('to route clockwork power and wake the cuckoo.', VIRTUAL_W / 2, 340);
 
     drawButton(BUTTONS.start, 'start', hoverBtn === 'start', '#d9a441');
   }
@@ -1236,7 +1236,7 @@
     ctx.fillStyle = 'rgba(18, 11, 6, 0.7)';
     ctx.fillRect(0, 0, VIRTUAL_W, VIRTUAL_H);
 
-    roundRectPath(340, 200, 440, 290, 18);
+    roundRectPath(240, 165, 420, 270, 18);
     ctx.fillStyle = '#2d1e12';
     ctx.fill();
     ctx.strokeStyle = '#d9a441';
@@ -1246,41 +1246,41 @@
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillStyle = '#ffe07a';
-    ctx.font = 'bold 34px Georgia, serif';
-    ctx.fillText('Cuckoo!', VIRTUAL_W / 2, 258);
+    ctx.font = 'bold 32px Georgia, serif';
+    ctx.fillText('Cuckoo!', VIRTUAL_W / 2, 218);
 
     ctx.fillStyle = '#e8d8bc';
-    ctx.font = '19px Georgia, serif';
-    ctx.fillText(`${LEVELS[levelIndex].name} complete`, VIRTUAL_W / 2, 304);
+    ctx.font = '18px Georgia, serif';
+    ctx.fillText(`${LEVELS[levelIndex].name} complete`, VIRTUAL_W / 2, 260);
 
     const stars = starsEarned[levelIndex] || 1;
     let starStr = '';
     for (let i = 0; i < 3; i++) starStr += i < stars ? '★ ' : '☆ ';
     ctx.fillStyle = '#ffd45c';
-    ctx.font = 'bold 34px Georgia, serif';
-    ctx.fillText(starStr.trim(), VIRTUAL_W / 2, 352);
+    ctx.font = 'bold 32px Georgia, serif';
+    ctx.fillText(starStr.trim(), VIRTUAL_W / 2, 306);
 
     drawButton(BUTTONS.winNext, 'winNext', hoverBtn === 'winNext', '#d9a441');
   }
 
   function drawCompleteOverlay() {
     drawAtticBackground();
-    drawGear(560, 320, 150, 20, animTime * 0.22, 'rgba(130, 88, 38, 0.35)', '#8c6230');
+    drawGear(450, 275, 134, 20, animTime * 0.22, 'rgba(130, 88, 38, 0.35)', '#8c6230');
 
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillStyle = '#ffe07a';
-    ctx.font = 'bold 46px Georgia, serif';
-    ctx.fillText('Master Clockmaker!', VIRTUAL_W / 2, 240);
+    ctx.font = 'bold 42px Georgia, serif';
+    ctx.fillText('Master Clockmaker!', VIRTUAL_W / 2, 205);
 
     const totalStars = starsEarned.reduce((a, b) => a + b, 0);
     ctx.fillStyle = '#f5e2ba';
-    ctx.font = '24px Georgia, serif';
-    ctx.fillText(`All ${LEVELS.length} timepieces restored`, VIRTUAL_W / 2, 300);
+    ctx.font = '22px Georgia, serif';
+    ctx.fillText(`All ${LEVELS.length} timepieces restored`, VIRTUAL_W / 2, 262);
 
     ctx.fillStyle = '#ffd45c';
-    ctx.font = 'bold 30px Georgia, serif';
-    ctx.fillText(`★ ${totalStars} / ${LEVELS.length * 3}`, VIRTUAL_W / 2, 355);
+    ctx.font = 'bold 28px Georgia, serif';
+    ctx.fillText(`★ ${totalStars} / ${LEVELS.length * 3}`, VIRTUAL_W / 2, 314);
 
     drawButton(BUTTONS.replayAll, 'replayAll', hoverBtn === 'replayAll', '#d9a441');
   }
