@@ -278,6 +278,7 @@
   let hoverBtn = null;
   let selectedCell = null; // { c, r } for Phase 6 node selection
   let pressure = 0; // Phase 10: central pressure gauge (0..100)
+  let levelTime = 0; // Phase 12: elapsed level time in seconds
   const heldKeys = new Set();
 
   function getStripNodes() {
@@ -372,6 +373,7 @@
     lastPoweredGoals = 0;
     selectedCell = null;
     pressure = 0;
+    levelTime = 0;
     mode = 'playing';
     evaluatePower(true);
   }
@@ -568,6 +570,7 @@
 
     // Phase 10: Central pressure gauge rises while heating and slowly falls otherwise
     if (mode === 'playing') {
+      levelTime += dt;
       const sel = selectedCell && grid[selectedCell.r] && grid[selectedCell.r][selectedCell.c];
       const heatingStrip = sel && sel.type === 'strip' && !sel.latched && (heldKeys.has('w') || heldKeys.has('ArrowUp')) && !(heldKeys.has('s') || heldKeys.has('ArrowDown'));
       const heating = heatingStrip || temp === TEMP_HOT;
@@ -664,6 +667,7 @@
 
     // Phase 10: Central pressure gauge rises while heating and slowly falls otherwise
     if (mode === 'playing') {
+      levelTime += dt;
       const sel = selectedCell && grid[selectedCell.r] && grid[selectedCell.r][selectedCell.c];
       const heatingStrip = sel && sel.type === 'strip' && !sel.latched && (heldKeys.has('w') || heldKeys.has('ArrowUp')) && !(heldKeys.has('s') || heldKeys.has('ArrowDown'));
       const heating = heatingStrip || temp === TEMP_HOT;
@@ -1586,6 +1590,7 @@
 
     // Phase 10: Central pressure gauge rises while heating and slowly falls otherwise
     if (mode === 'playing') {
+      levelTime += dt;
       const sel = selectedCell && grid[selectedCell.r] && grid[selectedCell.r][selectedCell.c];
       const heatingStrip = sel && sel.type === 'strip' && !sel.latched && (heldKeys.has('w') || heldKeys.has('ArrowUp')) && !(heldKeys.has('s') || heldKeys.has('ArrowDown'));
       const heating = heatingStrip || temp === TEMP_HOT;
@@ -1658,6 +1663,53 @@
     ctx.restore();
   }
 
+  function drawHudBar() {
+    const bx = 24;
+    const by = 12;
+    const bw = VIRTUAL_W - 48;
+    const bh = 36;
+    ctx.save();
+    ctx.fillStyle = 'rgba(28, 18, 11, 0.92)';
+    ctx.strokeStyle = '#9c6e38';
+    ctx.lineWidth = 2;
+    roundRectPath(bx, by, bw, bh, 8);
+    ctx.fill();
+    ctx.stroke();
+
+    const nodes = getStripNodes();
+    const tripped = nodes.filter(n => n.latched).length;
+    const sel = selectedCell && grid[selectedCell.r] && grid[selectedCell.r][selectedCell.c];
+    const selTemp = sel && sel.type === 'strip'
+      ? `${Math.round(((sel.localTemp !== undefined ? sel.localTemp : temp) + 1) * 50)}°C`
+      : `${Math.round((temp + 1) * 50)}°C`;
+
+    const mins = Math.floor(levelTime / 60);
+    const secs = Math.floor(levelTime % 60);
+    const timeStr = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+
+    const items = [
+      { label: 'LEVEL', val: `${levelIndex + 1}/${LEVELS.length}`, color: '#ffe07a' },
+      { label: 'LATCHES', val: `${tripped}/${nodes.length}`, color: tripped === nodes.length && nodes.length > 0 ? '#6ef299' : '#f5e2ba' },
+      { label: 'TEMP', val: selTemp, color: '#9cd0ff' },
+      { label: 'PRESSURE', val: `${Math.round(pressure)}/85`, color: pressure >= 70 ? '#ff7b54' : '#f5e2ba' },
+      { label: 'TIME', val: timeStr, color: '#e6c07b' }
+    ];
+
+    const segW = bw / items.length;
+    ctx.textBaseline = 'middle';
+    ctx.textAlign = 'center';
+    items.forEach((it, i) => {
+      const cx = bx + segW * (i + 0.5);
+      ctx.fillStyle = '#a88c66';
+      ctx.font = 'bold 10px Georgia, serif';
+      ctx.fillText(it.label, cx - 34, by + bh / 2);
+      ctx.fillStyle = it.color;
+      ctx.font = 'bold 13px Georgia, serif';
+      ctx.fillText(it.val, cx + 24, by + bh / 2);
+    });
+    ctx.restore();
+  }
+
   function render() {
     ctx.clearRect(0, 0, VIRTUAL_W, VIRTUAL_H);
 
@@ -1675,6 +1727,7 @@
     drawPressureGauge();
     drawGridCells();
     drawSidePanel();
+    drawHudBar();
 
     // Hint bar at bottom of cabinet
     ctx.fillStyle = '#e5cfa2';
