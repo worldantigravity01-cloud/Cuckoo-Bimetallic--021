@@ -54,9 +54,14 @@
     },
     {
       name: 'II. Brass & Frost',
-      hint: '4 nodes, 4 targets, 90s timer! Select 1–4, hold W/↑ to heat or S/↓ to cool.',
+      hint: '4 nodes, 4 targets, 90s timer! Watch for warning icons before cuckoo weights drop.',
       par: 4,
       timeLimit: 90,
+      weights: [
+        { nodeIdx: 0, warnAt: 11, dropAt: 14, duration: 5 },
+        { nodeIdx: 2, warnAt: 29, dropAt: 32, duration: 5 },
+        { nodeIdx: 3, warnAt: 49, dropAt: 52, duration: 5 }
+      ],
       startTemp: TEMP_NEUTRAL,
       cells: [
         { c: 0, r: 2, type: 'source' },
@@ -530,7 +535,7 @@
     }
     if (mode === 'playing' && selectedCell) {
       const sel = grid[selectedCell.r] && grid[selectedCell.r][selectedCell.c];
-      if (sel && sel.type === 'strip' && !sel.latched) {
+      if (sel && sel.type === 'strip' && !sel.latched && !isNodeBlockedByWeight(sel)) {
         const heat = heldKeys.has('w') || heldKeys.has('ArrowUp');
         const cool = heldKeys.has('s') || heldKeys.has('ArrowDown');
         if (heat !== cool) {
@@ -632,7 +637,7 @@
 
     if (mode === 'playing' && selectedCell) {
       const sel = grid[selectedCell.r] && grid[selectedCell.r][selectedCell.c];
-      if (sel && sel.type === 'strip' && !sel.latched) {
+      if (sel && sel.type === 'strip' && !sel.latched && !isNodeBlockedByWeight(sel)) {
         const heat = heldKeys.has('w') || heldKeys.has('ArrowUp');
         const cool = heldKeys.has('s') || heldKeys.has('ArrowDown');
         if (heat !== cool) {
@@ -1597,7 +1602,7 @@
 
     if (mode === 'playing' && selectedCell) {
       const sel = grid[selectedCell.r] && grid[selectedCell.r][selectedCell.c];
-      if (sel && sel.type === 'strip' && !sel.latched) {
+      if (sel && sel.type === 'strip' && !sel.latched && !isNodeBlockedByWeight(sel)) {
         const heat = heldKeys.has('w') || heldKeys.has('ArrowUp');
         const cool = heldKeys.has('s') || heldKeys.has('ArrowDown');
         if (heat !== cool) {
@@ -1714,6 +1719,72 @@
     ctx.restore();
   }
 
+  function isNodeBlockedByWeight(cell) {
+    const weights = LEVELS[levelIndex].weights;
+    if (!weights) return false;
+    const nodes = getStripNodes();
+    const idx = nodes.indexOf(cell);
+    if (idx < 0) return false;
+    return weights.some(w => w.nodeIdx === idx && levelTime >= w.dropAt && levelTime < w.dropAt + w.duration);
+  }
+
+  function drawCuckooWeights() {
+    const weights = LEVELS[levelIndex].weights;
+    if (!weights || mode !== 'playing') return;
+    const nodes = getStripNodes();
+    for (const w of weights) {
+      const node = nodes[w.nodeIdx];
+      if (!node) continue;
+      const cx = GRID_X + (node.c + 0.5) * CELL;
+      const cy = GRID_Y + (node.r + 0.5) * CELL;
+      const warning = levelTime >= w.warnAt && levelTime < w.dropAt;
+      const active = levelTime >= w.dropAt && levelTime < w.dropAt + w.duration;
+      if (!warning && !active) continue;
+
+      ctx.save();
+      if (warning) {
+        const blink = 0.5 + 0.5 * Math.sin(animTime * 14);
+        ctx.strokeStyle = `rgba(255, 190, 60, ${blink.toFixed(3)})`;
+        ctx.lineWidth = 3;
+        ctx.setLineDash([4, 4]);
+        ctx.beginPath();
+        ctx.moveTo(cx, GRID_Y);
+        ctx.lineTo(cx, cy - 22);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.fillStyle = `rgba(255, 140, 40, ${blink.toFixed(3)})`;
+        ctx.beginPath();
+        ctx.arc(cx, cy - 28, 10, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#1a0e06';
+        ctx.font = 'bold 12px Georgia, serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('!', cx, cy - 28);
+      } else if (active) {
+        ctx.strokeStyle = '#a8844c';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.moveTo(cx, GRID_Y);
+        ctx.lineTo(cx, cy - 16);
+        ctx.stroke();
+        ctx.fillStyle = '#704922';
+        ctx.strokeStyle = '#e0a94c';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.ellipse(cx, cy, 18, 22, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#ffe07a';
+        ctx.font = 'bold 8px Georgia, serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('BLOCK', cx, cy);
+      }
+      ctx.restore();
+    }
+  }
+
   function drawHudBar() {
     const bx = 24;
     const by = 12;
@@ -1779,6 +1850,7 @@
     drawCuckooCabinet();
     drawPressureGauge();
     drawGridCells();
+    drawCuckooWeights();
     drawSidePanel();
     drawHudBar();
 
