@@ -277,6 +277,7 @@
   let hoverCell = null;
   let hoverBtn = null;
   let selectedCell = null; // { c, r } for Phase 6 node selection
+  let pressure = 0; // Phase 10: central pressure gauge (0..100)
   const heldKeys = new Set();
 
   function getStripNodes() {
@@ -369,6 +370,7 @@
     cuckooOut = 0;
     lastPoweredGoals = 0;
     selectedCell = null;
+    pressure = 0;
     mode = 'playing';
     evaluatePower(true);
   }
@@ -563,6 +565,18 @@
       }
     }
 
+    // Phase 10: Central pressure gauge rises while heating and slowly falls otherwise
+    if (mode === 'playing') {
+      const sel = selectedCell && grid[selectedCell.r] && grid[selectedCell.r][selectedCell.c];
+      const heatingStrip = sel && sel.type === 'strip' && !sel.latched && (heldKeys.has('w') || heldKeys.has('ArrowUp')) && !(heldKeys.has('s') || heldKeys.has('ArrowDown'));
+      const heating = heatingStrip || temp === TEMP_HOT;
+      if (heating) {
+        pressure = Math.min(100, pressure + dt * 22);
+      } else {
+        pressure = Math.max(0, pressure - dt * 10);
+      }
+    }
+
     if (mode === 'won') {
       if (hitBtn(p, BUTTONS.winNext)) hoverBtn = 'winNext';
       return;
@@ -634,6 +648,18 @@
             cell.holdTimer = Math.max(0, cell.holdTimer - dt * 0.6);
           }
         }
+      }
+    }
+
+    // Phase 10: Central pressure gauge rises while heating and slowly falls otherwise
+    if (mode === 'playing') {
+      const sel = selectedCell && grid[selectedCell.r] && grid[selectedCell.r][selectedCell.c];
+      const heatingStrip = sel && sel.type === 'strip' && !sel.latched && (heldKeys.has('w') || heldKeys.has('ArrowUp')) && !(heldKeys.has('s') || heldKeys.has('ArrowDown'));
+      const heating = heatingStrip || temp === TEMP_HOT;
+      if (heating) {
+        pressure = Math.min(100, pressure + dt * 22);
+      } else {
+        pressure = Math.max(0, pressure - dt * 10);
       }
     }
 
@@ -1529,12 +1555,72 @@
       }
     }
 
+    // Phase 10: Central pressure gauge rises while heating and slowly falls otherwise
+    if (mode === 'playing') {
+      const sel = selectedCell && grid[selectedCell.r] && grid[selectedCell.r][selectedCell.c];
+      const heatingStrip = sel && sel.type === 'strip' && !sel.latched && (heldKeys.has('w') || heldKeys.has('ArrowUp')) && !(heldKeys.has('s') || heldKeys.has('ArrowDown'));
+      const heating = heatingStrip || temp === TEMP_HOT;
+      if (heating) {
+        pressure = Math.min(100, pressure + dt * 22);
+      } else {
+        pressure = Math.max(0, pressure - dt * 10);
+      }
+    }
+
     if (mode === 'won') {
       winTimer += dt;
       cuckooOut += (1 - cuckooOut) * Math.min(1, dt * 8);
     } else {
       cuckooOut += (0 - cuckooOut) * Math.min(1, dt * 6);
     }
+  }
+
+  function drawPressureGauge() {
+    const gx = GRID_X + GRID_W / 2;
+    const gy = 148;
+    const gr = 26;
+    ctx.save();
+    // Outer brass bezel
+    ctx.fillStyle = '#1e140c';
+    ctx.strokeStyle = '#c9933c';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(gx, gy, gr, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // Red danger arc (75..100)
+    const startA = Math.PI * 0.75;
+    const endA = Math.PI * 2.25;
+    const redStart = startA + (endA - startA) * 0.75;
+    ctx.strokeStyle = '#e05a3a';
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.arc(gx, gy, gr - 6, redStart, endA);
+    ctx.stroke();
+
+    // Needle
+    const pct = Math.max(0, Math.min(100, pressure)) / 100;
+    const na = startA + (endA - startA) * pct;
+    ctx.strokeStyle = pct > 0.75 ? '#ff7b54' : '#ffe07a';
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.moveTo(gx, gy);
+    ctx.lineTo(gx + Math.cos(na) * (gr - 6), gy + Math.sin(na) * (gr - 6));
+    ctx.stroke();
+
+    ctx.fillStyle = '#c9933c';
+    ctx.beginPath();
+    ctx.arc(gx, gy, 3.5, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Numeric readout
+    ctx.fillStyle = '#f5e2ba';
+    ctx.font = 'bold 9px Georgia, serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(Math.round(pressure), gx, gy + 13);
+    ctx.restore();
   }
 
   function render() {
@@ -1551,6 +1637,7 @@
 
     drawAtticBackground();
     drawCuckooCabinet();
+    drawPressureGauge();
     drawGridCells();
     drawSidePanel();
 
