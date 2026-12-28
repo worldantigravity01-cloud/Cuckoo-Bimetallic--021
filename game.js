@@ -40,17 +40,16 @@
   const LEVELS = [
     {
       name: 'I. First Warmth',
-      hint: 'Switch the Thermostat to HOT so the brass strip curls onto the Cuckoo Latch.',
-      par: 1,
+      hint: 'Tutorial: Select strip 1 or 2 (click or 1/2). Hold W/↑ to heat, S/↓ to cool. No time limit!',
+      par: 2,
       startTemp: TEMP_NEUTRAL,
       cells: [
         { c: 1, r: 2, type: 'source' },
-        { c: 2, r: 2, type: 'strip', dir: 1, side: 1, locked: true }, // HOT -> dir 0 (Up) to (2,1)
+        { c: 2, r: 2, type: 'strip', dir: 1, side: 1, locked: true, targetDeg: 82 }, // Node 1: HOT -> dir 0 (Up) to (2,1)
         { c: 2, r: 1, type: 'peg' },
-        { c: 3, r: 1, type: 'peg' },
-        { c: 4, r: 1, type: 'goal' },
-        { c: 2, r: 3, type: 'wood' },
-        { c: 4, r: 3, type: 'wood' }
+        { c: 3, r: 1, type: 'strip', dir: 0, side: -1, locked: false, targetDeg: 82 }, // Node 2: HOT -> dir 1 (Right) to (4,1)
+        { c: 4, r: 1, type: 'peg' },
+        { c: 5, r: 1, type: 'goal' }
       ]
     },
     {
