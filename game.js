@@ -316,7 +316,7 @@
     cold: { x: 616, y: 214, w: 78, h: 46, label: 'COLD' },
     neutral: { x: 702, y: 214, w: 78, h: 46, label: 'WARM' },
     hot: { x: 788, y: 214, w: 78, h: 46, label: 'HOT' },
-    reset: { x: 616, y: 422, w: 120, h: 42, label: 'RESET' },
+    reset: { x: 616, y: 422, w: 120, h: 42, label: 'RESTART' },
     mute: { x: 746, y: 422, w: 120, h: 42, label: 'SOUND' },
     prevLvl: { x: 616, y: 474, w: 120, h: 42, label: '< PREV' },
     nextLvl: { x: 746, y: 474, w: 120, h: 42, label: 'NEXT >' },
