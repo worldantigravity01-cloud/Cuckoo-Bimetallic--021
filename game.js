@@ -277,6 +277,7 @@
   let hoverCell = null;
   let hoverBtn = null;
   let selectedCell = null; // { c, r } for Phase 6 node selection
+  const heldKeys = new Set();
 
   function getStripNodes() {
     const nodes = [];
@@ -352,6 +353,8 @@
         cell.locked = !!item.locked;
         cell.visualDir = item.dir;
         cell.bendVisual = 0;
+        cell.localTemp = def.startTemp;
+        cell.discreteTemp = def.startTemp;
       }
       grid[item.r][item.c] = cell;
     });
@@ -426,7 +429,8 @@
           queue.push(next);
         }
       } else if (cur.type === 'strip') {
-        const tipDir = getStripTipDir(cur, temp);
+        const effTemp = cur.discreteTemp !== undefined ? cur.discreteTemp : temp;
+        const tipDir = getStripTipDir(cur, effTemp);
         const nc = cur.c + DX[tipDir];
         const nr = cur.r + DY[tipDir];
         if (nc >= 0 && nc < COLS && nr >= 0 && nr < ROWS) {
@@ -479,6 +483,16 @@
     if (mode !== 'playing' || temp === newTemp) return;
     temp = newTemp;
     targetTempVisual = newTemp;
+    // Sync all strip local temperatures with the attic thermostat
+    for (let r = 0; r < ROWS; r++) {
+      for (let c = 0; c < COLS; c++) {
+        const cell = grid[r][c];
+        if (cell && cell.type === 'strip') {
+          cell.localTemp = newTemp;
+          cell.discreteTemp = newTemp;
+        }
+      }
+    }
     moves++;
     sound.playTempSwitch(newTemp);
     evaluatePower(false);
@@ -507,6 +521,24 @@
       if (hitBtn(p, BUTTONS.start)) hoverBtn = 'start';
       return;
     }
+    if (mode === 'playing' && selectedCell) {
+      const sel = grid[selectedCell.r] && grid[selectedCell.r][selectedCell.c];
+      if (sel && sel.type === 'strip') {
+        const heat = heldKeys.has('w') || heldKeys.has('ArrowUp');
+        const cool = heldKeys.has('s') || heldKeys.has('ArrowDown');
+        if (heat !== cool) {
+          const dir = heat ? 1 : -1;
+          sel.localTemp = Math.max(-1, Math.min(1, (sel.localTemp || 0) + dir * dt * 1.8));
+          const nextDiscrete = sel.localTemp >= 0.45 ? TEMP_HOT : sel.localTemp <= -0.45 ? TEMP_COLD : TEMP_NEUTRAL;
+          if (nextDiscrete !== sel.discreteTemp) {
+            sel.discreteTemp = nextDiscrete;
+            sound.playTempSwitch(nextDiscrete);
+            evaluatePower(false);
+          }
+        }
+      }
+    }
+
     if (mode === 'won') {
       if (hitBtn(p, BUTTONS.winNext)) hoverBtn = 'winNext';
       return;
@@ -540,6 +572,24 @@
         loadLevel(0);
       }
       return;
+    }
+
+    if (mode === 'playing' && selectedCell) {
+      const sel = grid[selectedCell.r] && grid[selectedCell.r][selectedCell.c];
+      if (sel && sel.type === 'strip') {
+        const heat = heldKeys.has('w') || heldKeys.has('ArrowUp');
+        const cool = heldKeys.has('s') || heldKeys.has('ArrowDown');
+        if (heat !== cool) {
+          const dir = heat ? 1 : -1;
+          sel.localTemp = Math.max(-1, Math.min(1, (sel.localTemp || 0) + dir * dt * 1.8));
+          const nextDiscrete = sel.localTemp >= 0.45 ? TEMP_HOT : sel.localTemp <= -0.45 ? TEMP_COLD : TEMP_NEUTRAL;
+          if (nextDiscrete !== sel.discreteTemp) {
+            sel.discreteTemp = nextDiscrete;
+            sound.playTempSwitch(nextDiscrete);
+            evaluatePower(false);
+          }
+        }
+      }
     }
 
     if (mode === 'won') {
@@ -592,8 +642,15 @@
   canvas.addEventListener('pointermove', handlePointerMove);
   canvas.addEventListener('pointerdown', handlePointerDown);
 
+  window.addEventListener('keyup', e => {
+    heldKeys.delete(e.key);
+    heldKeys.delete(e.key.toLowerCase());
+  });
+
   window.addEventListener('keydown', e => {
     sound.unlock();
+    heldKeys.add(e.key);
+    heldKeys.add(e.key.toLowerCase());
     if (mode === 'title' && (e.key === 'Enter' || e.key === ' ')) {
       loadLevel(0);
       return;
@@ -625,7 +682,6 @@
       return;
     }
     if (e.key === 'q' || e.key === 'Q') setTemp(TEMP_COLD);
-    if (e.key === 'w' || e.key === 'W') setTemp(TEMP_NEUTRAL);
     if (e.key === 'e' || e.key === 'E') setTemp(TEMP_HOT);
     if (e.key === 'r' || e.key === 'R') loadLevel(levelIndex);
   });
@@ -958,7 +1014,8 @@
     while (diff < -2) diff += 4;
     cell.visualDir += diff * 0.22;
 
-    const targetBend = tempVisual * (-cell.side); // +1 HOT & side=1 -> CCW (-1); -1 COLD & side=1 -> CW (+1)
+    const stripTemp = cell.localTemp !== undefined ? cell.localTemp : tempVisual;
+    const targetBend = stripTemp * (-cell.side); // +1 HOT & side=1 -> CCW (-1); -1 COLD & side=1 -> CW (+1)
     cell.bendVisual += (targetBend - cell.bendVisual) * 0.18;
 
     const baseAngle = (cell.visualDir - 1) * (Math.PI / 2); // dir 1=Right is angle 0
@@ -1233,7 +1290,7 @@
     ctx.fillStyle = '#d6c3a5';
     ctx.fillText('• Click wingnut strips to rotate.', px + 24, ly + 94);
     ctx.fillStyle = '#a89276';
-    ctx.fillText('1-4=Select Space=Rot Q/W/E=Temp', px + 24, ly + 114);
+    ctx.fillText('1-4=Select W/↑=Heat S/↓=Cool R=Reset', px + 24, ly + 114);
 
     // Control buttons
     drawButton(BUTTONS.reset, 'reset');
@@ -1356,6 +1413,24 @@
       s.y += s.vy * dt;
       s.life -= dt;
       if (s.life <= 0) sparks.splice(i, 1);
+    }
+
+    if (mode === 'playing' && selectedCell) {
+      const sel = grid[selectedCell.r] && grid[selectedCell.r][selectedCell.c];
+      if (sel && sel.type === 'strip') {
+        const heat = heldKeys.has('w') || heldKeys.has('ArrowUp');
+        const cool = heldKeys.has('s') || heldKeys.has('ArrowDown');
+        if (heat !== cool) {
+          const dir = heat ? 1 : -1;
+          sel.localTemp = Math.max(-1, Math.min(1, (sel.localTemp || 0) + dir * dt * 1.8));
+          const nextDiscrete = sel.localTemp >= 0.45 ? TEMP_HOT : sel.localTemp <= -0.45 ? TEMP_COLD : TEMP_NEUTRAL;
+          if (nextDiscrete !== sel.discreteTemp) {
+            sel.discreteTemp = nextDiscrete;
+            sound.playTempSwitch(nextDiscrete);
+            evaluatePower(false);
+          }
+        }
+      }
     }
 
     if (mode === 'won') {
